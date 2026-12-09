@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#11151b">
-  <meta name="description" content="A held-out comparison of weekly IBM return forecasts with TensorFlow and statistical baselines.">
+  <meta name="description" content="A held-out comparison of weekly IBM return forecasts with a multilayer perceptron, ridge regression, and statistical baselines.">
   <title>MarketPulse | IBM Weekly Return Forecast</title>
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" defer></script>
@@ -102,7 +102,7 @@
     <div id="results" hidden>
       <section class="metrics" aria-label="Evaluation at a glance">
         <article class="metric">
-          <h2>TensorFlow MAE</h2>
+          <h2>Neural network (MLP) MAE</h2>
           <p class="metric-value"><span id="tensorflow-mae"></span> <small>pp</small></p>
           <p>Mean absolute error on the test set</p>
         </article>
@@ -126,12 +126,12 @@
           </div>
           <div class="chart-controls">
             <label class="model-select">
-              <span>Model</span>
+              <span>Forecast method</span>
               <select id="model">
-                <option value="tensorflow">TensorFlow</option>
-                <option value="ridge">Ridge</option>
-                <option value="zero_change">Zero change</option>
-                <option value="trailing_mean">Trailing mean</option>
+                <option value="tensorflow">Neural network (MLP)</option>
+                <option value="ridge">Ridge regression</option>
+                <option value="zero_change">Zero-change baseline</option>
+                <option value="trailing_mean">8-week mean baseline</option>
               </select>
             </label>
             <div class="range" role="group" aria-label="Chart date range">
@@ -144,7 +144,7 @@
 
         <div class="legend" aria-hidden="true">
           <span><i class="legend-actual"></i>Actual return</span>
-          <span><i class="legend-forecast"></i><span id="legend-model">TensorFlow</span></span>
+          <span><i class="legend-forecast"></i><span id="legend-model">Neural network (MLP)</span></span>
         </div>
         <div class="chart-wrap" id="chart-wrap">
           <canvas id="chart" tabindex="0" role="img" aria-label="Comparison of actual and forecast weekly returns" aria-describedby="chart-help"></canvas>
@@ -162,11 +162,11 @@
 
       <div class="details">
         <section class="panel comparison" aria-labelledby="comparison-title">
-          <h2 id="comparison-title">Model comparison</h2>
+          <h2 id="comparison-title">Forecast method comparison</h2>
           <p>Errors across the full held-out period. Lower is better.</p>
           <table>
             <caption class="visually-hidden">Holdout mean absolute error and root mean square error in percentage points</caption>
-            <thead><tr><th scope="col">Model</th><th scope="col">MAE (pp)</th><th scope="col">RMSE (pp)</th></tr></thead>
+            <thead><tr><th scope="col">Method</th><th scope="col">MAE (pp)</th><th scope="col">RMSE (pp)</th></tr></thead>
             <tbody id="metrics-rows"></tbody>
           </table>
           <p class="finding" id="comparison-result"></p>
@@ -176,7 +176,7 @@
           <ol>
             <li>Load <strong id="history-weeks"></strong> of IBM adjusted market data via the Alpha Vantage REST API.</li>
             <li>Use pandas to compute trailing returns, moving averages, and volatility from completed weeks.</li>
-            <li>Fit on earlier observations, choose models with a later validation period, and compare errors on the final <strong id="method-test-weeks"></strong>.</li>
+            <li>Fit a multilayer perceptron with 16 and 8 ReLU units in its two hidden layers and a ridge regression on earlier observations. Compare them with the two baselines on the final <strong id="method-test-weeks"></strong>.</li>
           </ol>
           <p>The results cover one stock and one test period. They measure prediction error and exclude trading costs.</p>
         </section>

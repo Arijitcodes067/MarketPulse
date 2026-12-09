@@ -41,7 +41,12 @@ function populateMetrics() {
     const row = document.createElement('tr');
     const label = document.createElement('th');
     label.scope = 'row';
-    label.textContent = metric.name;
+    label.textContent = ({
+      TensorFlow: 'Neural network (MLP)',
+      Ridge: 'Ridge regression',
+      'Zero change': 'Zero-change baseline',
+      'Trailing mean': '8-week mean baseline',
+    })[metric.name] || metric.name;
     row.append(label);
     for (const score of [metric.mae, metric.rmse]) {
       const cell = document.createElement('td');
@@ -55,8 +60,8 @@ function populateMetrics() {
   const delta = tf.mae - baseline.mae;
   const magnitude = preciseFormat.format(Math.abs(delta));
   const comparison = Math.abs(delta) < 0.0005
-    ? 'TensorFlow and zero change recorded the same MAE to three decimal places.'
-    : `TensorFlow scored ${magnitude} percentage points ${delta < 0 ? 'lower' : 'higher'} than zero change on MAE.`;
+    ? 'The MLP and zero-change baseline recorded the same MAE to three decimal places.'
+    : `The MLP scored ${magnitude} percentage points ${delta < 0 ? 'lower' : 'higher'} than zero change on MAE.`;
   set('comparison-result', comparison);
 }
 

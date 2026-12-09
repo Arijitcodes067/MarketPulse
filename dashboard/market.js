@@ -181,7 +181,7 @@ async function showMarket(symbol, name, currency) {
     lookup('market-model-note').textContent = range + holdout + 'The range covered ' + coverage
       + ' of returns in the combined historical test.';
     showScorecard(data.scorecard);
-    lookup('panel-backtest').textContent = 'Current model historical test: '
+    lookup('panel-backtest').textContent = 'Current MLP historical test: '
       + model.metrics.selected_model.mae.toFixed(3) + ' pp MAE vs '
       + model.metrics.zero_change.mae.toFixed(3) + ' pp for zero change across '
       + model.test_count.toLocaleString('en-US') + ' ticker-weeks.';
