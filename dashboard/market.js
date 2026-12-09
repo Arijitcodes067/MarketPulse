@@ -144,7 +144,7 @@ function signedPoints(value) {
   }).format(value) + ' pp';
 }
 
-function showDirections(direction) {
+function showDirections(direction, symbol) {
   lookup('direction-section').hidden = !direction;
   if (!direction) return;
   const body = lookup('direction-rows');
@@ -152,7 +152,7 @@ function showDirections(direction) {
   const available = direction.models.some((model) => model.probability !== null);
   const week = available ? 'Week of ' + dateLabel(direction.target_week) + '. ' : 'Recent weekly inputs unavailable. ';
   const tickerNote = direction.evaluated_ticker ? '' : 'This ticker was outside the historical evaluation. ';
-  lookup('direction-status').textContent = week + tickerNote + 'Historical scores use '
+  lookup('direction-status').textContent = symbol + ' · ' + week + tickerNote + 'Historical scores use '
     + direction.test_count.toLocaleString('en-US') + ' ticker-weeks.';
   const format = new Intl.NumberFormat('en-US', {style: 'percent', maximumFractionDigits: 1});
   for (const model of [...direction.models, {
@@ -232,6 +232,7 @@ async function showMarket(symbol, name, currency) {
   lookup('benchmark-status').textContent = 'Compare cumulative returns over matching completed trading weeks.';
   searchResults.hidden = true;
   marketResults.hidden = true;
+  showDirections(null);
   marketStatus.textContent = 'Loading market data for ' + symbol + '…';
   try {
     const data = await getJson('/api/market', { symbol });
@@ -263,7 +264,7 @@ async function showMarket(symbol, name, currency) {
     lookup('market-model-note').textContent = range + holdout + 'The range covered ' + coverage
       + ' of returns in the combined historical test.';
     showRsi(data.rsi);
-    showDirections(data.direction);
+    showDirections(data.direction, symbol);
     showScorecard(data.scorecard);
     lookup('panel-backtest').textContent = 'Current MLP historical test: '
       + model.metrics.selected_model.mae.toFixed(3) + ' pp MAE vs '
