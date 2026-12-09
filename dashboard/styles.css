@@ -137,7 +137,7 @@ canvas { display: block; width: 100%; height: clamp(245px, 33vw, 363px); border-
 .tooltip dd { margin: 0; color: var(--actual); font: 12px var(--mono); }
 .tooltip dl div:nth-child(2) dd { color: var(--forecast); }
 
-.details { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 13px; margin-top: 15px; }
+.details { margin-top: 15px; }
 table { width: 100%; margin: 14px 0 7px; border-collapse: collapse; color: var(--secondary); font-size: 13px; }
 th, td { padding: 8px 5px; border-bottom: 1px solid var(--border); text-align: right; }
 th:first-child { padding-left: 0; text-align: left; }
@@ -146,9 +146,6 @@ tbody th { font-weight: 500; }
 td { font-family: var(--mono); }
 tbody tr:first-child { color: var(--positive); }
 .comparison .finding { margin-top: 11px; color: var(--text); }
-.method ol { margin: 15px 0; padding-left: 21px; color: var(--secondary); font-size: 14px; }
-.method li { padding-left: 4px; margin-bottom: 8px; }
-.method strong { font-weight: 650; color: var(--text); }
 
 footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 16px; padding: 18px 0 27px; color: var(--muted); font-size: 12px; }
 
@@ -162,7 +159,6 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5p
   .metric p { font-size: 11px; }
   .panel { padding: 17px 15px; }
   .panel-heading { flex-wrap: wrap; }
-  .details { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 415px) {

@@ -171,15 +171,6 @@
           </table>
           <p class="finding" id="comparison-result"></p>
         </section>
-        <section class="panel method" aria-labelledby="method-title">
-          <h2 id="method-title">How the test works</h2>
-          <ol>
-            <li>Load <strong id="history-weeks"></strong> of IBM adjusted market data via the Alpha Vantage REST API.</li>
-            <li>Use pandas to compute trailing returns, moving averages, and volatility from completed weeks.</li>
-            <li>Fit a multilayer perceptron with 16 and 8 ReLU units in its two hidden layers and a ridge regression on earlier observations. Compare them with the two baselines on the final <strong id="method-test-weeks"></strong>.</li>
-          </ol>
-          <p>The results cover one stock and one test period. They measure prediction error and exclude trading costs.</p>
-        </section>
       </div>
 
       <footer><a href="https://github.com/Arijitcodes067/MarketPulse">Project source and notebook</a><span id="history-period"></span></footer>

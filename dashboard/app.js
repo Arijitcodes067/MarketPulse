@@ -32,8 +32,6 @@ function populateMetrics() {
   set('baseline-mae', preciseFormat.format(baseline.mae));
   set('test-weeks', testCount);
   set('test-period', testPeriod);
-  set('history-weeks', `${numberFormat.format(data.observations)} weeks`);
-  set('method-test-weeks', `${testCount} weeks`);
   set('history-period', `Data from ${formatDate(data.first_week)} to ${formatDate(data.last_week)}`);
 
   const sorted = [...data.metrics].sort((a, b) => a.mae - b.mae);
