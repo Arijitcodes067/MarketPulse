@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11151b">
+  <meta name="description" content="A held-out comparison of weekly IBM return forecasts with TensorFlow and statistical baselines.">
+  <title>MarketPulse | IBM Weekly Return Forecast</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main class="dashboard">
+    <header class="masthead">
+      <span class="market-label"><span class="market-mark" aria-hidden="true"><i></i><i></i><i></i></span> MarketPulse</span>
+      <a href="https://www.alphavantage.co/documentation/#weeklyadj">Data source <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <section class="intro" aria-labelledby="page-title">
+      <p class="market-meta"><strong id="ticker">IBM</strong> <span aria-hidden="true">/</span> Weekly adjusted returns</p>
+      <h1 id="page-title">Weekly Return Forecast</h1>
+      <p class="intro-description">How close did a TensorFlow model get to IBM’s actual weekly returns? Compare its predictions with simpler models on data it never trained on.</p>
+    </section>
+
+    <p id="status" role="status" class="notice">Loading evaluation results…</p>
+    <div id="results" hidden>
+      <section class="metrics" aria-label="Evaluation at a glance">
+        <article class="metric">
+          <h2>TensorFlow MAE</h2>
+          <p class="metric-value"><span id="tensorflow-mae"></span> <small>pp</small></p>
+          <p>Mean absolute error on the test set</p>
+        </article>
+        <article class="metric">
+          <h2>Zero-change MAE</h2>
+          <p class="metric-value"><span id="baseline-mae"></span> <small>pp</small></p>
+          <p>Baseline forecast of 0% each week</p>
+        </article>
+        <article class="metric">
+          <h2>Held-out weeks</h2>
+          <p class="metric-value" id="test-weeks"></p>
+          <p id="test-period"></p>
+        </article>
+      </section>
+
+      <section class="panel forecast" aria-labelledby="chart-title">
+        <div class="panel-heading">
+          <div>
+            <h2 id="chart-title">Actual vs. forecast returns</h2>
+            <p id="chart-period"></p>
+          </div>
+          <div class="chart-controls">
+            <label class="model-select">
+              <span>Model</span>
+              <select id="model">
+                <option value="tensorflow">TensorFlow</option>
+                <option value="ridge">Ridge</option>
+                <option value="zero_change">Zero change</option>
+                <option value="trailing_mean">Trailing mean</option>
+              </select>
+            </label>
+            <div class="range" role="group" aria-label="Chart date range">
+              <button type="button" data-weeks="0" aria-pressed="true">All</button>
+              <button type="button" data-weeks="52" aria-pressed="false">1Y</button>
+              <button type="button" data-weeks="26" aria-pressed="false">6M</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="legend" aria-hidden="true">
+          <span><i class="legend-actual"></i>Actual return</span>
+          <span><i class="legend-forecast"></i><span id="legend-model">TensorFlow</span></span>
+        </div>
+        <div class="chart-wrap" id="chart-wrap">
+          <canvas id="chart" tabindex="0" role="img" aria-label="Comparison of actual and forecast weekly returns" aria-describedby="chart-help"></canvas>
+          <div id="chart-tooltip" class="tooltip" aria-hidden="true" hidden>
+            <p id="tooltip-date"></p>
+            <dl>
+              <div><dt>Actual</dt><dd id="tooltip-actual"></dd></div>
+              <div><dt id="tooltip-model"></dt><dd id="tooltip-forecast"></dd></div>
+            </dl>
+          </div>
+        </div>
+        <p id="chart-help" class="chart-help">Point at the chart or use the arrow keys to inspect a week.</p>
+        <span class="visually-hidden" id="chart-reading" aria-live="polite"></span>
+      </section>
+
+      <div class="details">
+        <section class="panel comparison" aria-labelledby="comparison-title">
+          <h2 id="comparison-title">Model comparison</h2>
+          <p>Errors across the full held-out period. Lower is better.</p>
+          <table>
+            <caption class="visually-hidden">Holdout mean absolute error and root mean square error in percentage points</caption>
+            <thead><tr><th scope="col">Model</th><th scope="col">MAE (pp)</th><th scope="col">RMSE (pp)</th></tr></thead>
+            <tbody id="metrics-rows"></tbody>
+          </table>
+          <p class="finding" id="comparison-result"></p>
+        </section>
+        <section class="panel method" aria-labelledby="method-title">
+          <h2 id="method-title">How the test works</h2>
+          <ol>
+            <li>Load <strong id="history-weeks"></strong> of IBM adjusted market data via the Alpha Vantage REST API.</li>
+            <li>Use pandas to compute trailing returns, moving averages, and volatility from completed weeks.</li>
+            <li>Fit on earlier observations, choose models with a later validation period, and compare errors on the final <strong id="method-test-weeks"></strong>.</li>
+          </ol>
+          <p>The results cover one stock and one test period. They measure prediction error and exclude trading costs.</p>
+        </section>
+      </div>
+
+      <footer><a href="https://github.com/Arijitcodes067/MarketPulse">Project source and notebook</a><span id="history-period"></span></footer>
+    </div>
+    <noscript><p class="notice">Enable JavaScript to view the evaluation results.</p></noscript>
+  </main>
+</body>
+</html>
