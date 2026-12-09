@@ -144,6 +144,32 @@ function signedPoints(value) {
   }).format(value) + ' pp';
 }
 
+function showDirections(direction) {
+  lookup('direction-section').hidden = !direction;
+  if (!direction) return;
+  const body = lookup('direction-rows');
+  body.replaceChildren();
+  const available = direction.models.some((model) => model.probability !== null);
+  const week = available ? 'Week of ' + dateLabel(direction.target_week) + '. ' : 'Recent weekly inputs unavailable. ';
+  const tickerNote = direction.evaluated_ticker ? '' : 'This ticker was outside the historical evaluation. ';
+  lookup('direction-status').textContent = week + tickerNote + 'Historical scores use '
+    + direction.test_count.toLocaleString('en-US') + ' ticker-weeks.';
+  const format = new Intl.NumberFormat('en-US', {style: 'percent', maximumFractionDigits: 1});
+  for (const model of [...direction.models, {
+    name: 'Always-up baseline', probability: null, metrics: direction.baseline,
+  }]) {
+    const row = body.insertRow();
+    const heading = document.createElement('th');
+    heading.scope = 'row';
+    heading.textContent = model.name;
+    row.append(heading);
+    for (const value of [
+      model.probability === null ? '—' : format.format(model.probability),
+      format.format(model.metrics.accuracy), model.metrics.roc_auc.toFixed(3),
+    ]) row.insertCell().textContent = value;
+  }
+}
+
 function showScorecard(rows) {
   const body = lookup('scorecard-rows');
   body.replaceChildren();
@@ -237,6 +263,7 @@ async function showMarket(symbol, name, currency) {
     lookup('market-model-note').textContent = range + holdout + 'The range covered ' + coverage
       + ' of returns in the combined historical test.';
     showRsi(data.rsi);
+    showDirections(data.direction);
     showScorecard(data.scorecard);
     lookup('panel-backtest').textContent = 'Current MLP historical test: '
       + model.metrics.selected_model.mae.toFixed(3) + ' pp MAE vs '

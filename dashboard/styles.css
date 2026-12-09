@@ -225,3 +225,6 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5p
 .news-articles { padding-left: 1.1rem; }
 .news-articles li { margin-block: 0.6rem; }
 .news-articles small { display: block; margin-top: 0.2rem; }
+
+.direction-table { overflow-x: auto; }
+.direction-table table { min-width: 31rem; }

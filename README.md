@@ -46,6 +46,18 @@ Train with `ALPHA_VANTAGE_API_KEY` set in your environment and run `python train
 
 The model uses chronological splits shared across all tickers. It fits with pre-2018 data, selects settings using 2018–2019, and sets the historical-error range using 2020 through July 2021. The later test contains 2,232 ticker-weeks. TensorFlow MAE was 2.679 percentage points, compared with 2.696 for zero change and 2.685 for ridge. The range covered 94.7% of recorded returns in that historical test. Accuracy for tickers outside the training evaluation remains unverified.
 
+## Experimental direction models
+
+Logistic regression, Random Forest, and XGBoost estimate the probability of a positive weekly return. They use the same date-based train, validation, and test windows across all classifiers. Model settings and feature variants are selected on validation AUC. For the saved run, that selected price and volume for all three classifiers. The training script also evaluates the RSI feature variants.
+
+The dashboard keeps the direction experiment separate from the MLP return forecast. Random Forest had the highest historical AUC at 0.529 across 2,232 held-out ticker-weeks. All three had lower accuracy than always predicting up. These results warrant caution when interpreting displayed probabilities.
+
+To reproduce the direction experiment after installing the requirements, provide a weekly JSON Lines file with the seven price and volume features, RSI fields, and next-week labels used by the script.
+
+```bash
+python train_direction_models.py /path/to/weekly_prices_rsi.jsonl --export lib/direction-models.json
+```
+
 ## Dashboard
 
 Search by company name or enter a provider ticker directly. MarketPulse calls Alpha Vantage and saves the latest reported close and completed weekly observations in Supabase Postgres. It then calculates the latest features and serves the TensorFlow model’s forecast for the next week after the most recent completed input week.

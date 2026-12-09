@@ -52,6 +52,17 @@
           <div><span>Provider checked</span><strong id="market-updated"></strong><small>Saved to database</small></div>
         </div>
         <p id="market-model-note" class="market-note"></p>
+        <section class="market-research" id="direction-section" aria-labelledby="direction-title" hidden>
+          <h3 id="direction-title">Direction models</h3>
+          <p id="direction-status" class="market-note"></p>
+          <div class="direction-table">
+            <table>
+              <thead><tr><th scope="col">Method</th><th scope="col">Up-week estimate</th><th scope="col">Test accuracy</th><th scope="col">Test AUC</th></tr></thead>
+              <tbody id="direction-rows"></tbody>
+            </table>
+          </div>
+          <p class="market-note">Historical AUC was close to 0.50, the chance benchmark. Treat these estimates as experimental.</p>
+        </section>
         <section class="market-research" aria-labelledby="news-title">
           <div class="market-company-heading">
             <h3 id="news-title">News sentiment</h3>
