@@ -1,19 +1,57 @@
 # MarketPulse
 
-Can a neural network predict IBM's next weekly return more accurately than a forecast of zero change? This project tests that question on historical data using a chronological holdout.
+MarketPulse is a stock research dashboard for comparing weekly performance against SPY, tracking published forecasts, and exploring how different models estimate the next week's return and direction. It pulls market data from Alpha Vantage, stores observations and forecasts in Supabase Postgres, and runs on Vercel.
 
-[Open the MarketPulse dashboard](https://stock-market-forecast-five.vercel.app)
+[Open the dashboard](https://stock-market-forecast-five.vercel.app/)
 
-## What the notebook does
+## What you can do
 
-1. Calls the Alpha Vantage REST API and parses weekly adjusted prices and volume from JSON.
-2. Uses pandas to clean the time series and create features for momentum, volatility, and relative volume.
-3. Builds a TensorFlow regression model with early stopping and compares it with a zero-change forecast, a trailing mean, and ridge regression.
-4. Measures error on later dates held out from model fitting and plots actual versus predicted returns.
+- **Look up a company** by name or ticker and save it to a watchlist in your browser. The dashboard shows the latest reported close and when the provider was checked.
+- **Compare with SPY** over 4, 13, or 52 matched weeks. See adjusted returns, relative performance, maximum drawdown, and annualized volatility. Returns are in each listing's currency.
+- **Check momentum and news.** The dashboard shows 14-week Wilder RSI and flags the inclusive 63–70 watch band. Ticker-specific news sentiment requires Alpha Vantage Premium. AAPL can display a labelled provider demo sample.
+- **See the weekly forecast and its track record.** View the estimated return, a range based on historical errors, and a scorecard for published forecasts after their outcomes are known.
+- **Compare experimental direction models.** Logistic regression, Random Forest, and XGBoost estimate the probability of a positive weekly return. The results appear separately at the bottom of the dashboard.
 
-## Run it
+## Model results
 
-Use Python 3.12. In the project folder, create an environment and install the dependencies.
+The regression and classification tests used 2,232 held-out ticker-weeks across AAPL, AMZN, IBM, JNJ, JPM, MSFT, XOM, and SPY. The test period ran from August 6, 2021 through December 4, 2026. Training and model selection used earlier dates.
+
+### Weekly return regression
+
+The production model is a multilayer perceptron (MLP) with two hidden layers of 16 and 8 ReLU units. It is trained with TensorFlow and takes seven features derived from completed weekly price and volume data.
+
+| Method | MAE | RMSE |
+| --- | ---: | ---: |
+| Neural network (MLP) | 2.679 pp | 3.669 pp |
+| Ridge regression | 2.685 pp | 3.665 pp |
+| Zero-change forecast | 2.696 pp | 3.682 pp |
+
+The MLP slightly improved MAE over zero change. Ridge had slightly lower RMSE. A range calibrated on earlier errors covered 94.7% of the returns in the historical test. Coverage on future observations and other tickers can differ.
+
+### Weekly direction classification
+
+The classifiers predict whether the next weekly return is positive. Candidate models were evaluated with and without RSI features. Validation AUC selected price and volume inputs for the three versions shown on the dashboard.
+
+| Method | Accuracy | ROC AUC |
+| --- | ---: | ---: |
+| Logistic regression | 55.2% | 0.499 |
+| Random Forest | 54.7% | 0.529 |
+| XGBoost | 54.6% | 0.520 |
+| Always-up baseline | 55.3% | 0.500 |
+
+Random Forest ranked positive weeks best in this test, but the advantage over chance was small. Every classifier was below the always-up baseline on accuracy. The results measure historical prediction performance and do not establish trading profitability.
+
+## How data flows through the app
+
+1. Vercel API routes fetch weekly adjusted prices and volume through the Alpha Vantage REST API. IBM and SPY are checked daily and can refresh on demand. Other tickers refresh on demand. Cached data and request limits help manage the provider quota.
+2. Supabase Postgres stores weekly observations, lookup results, and return forecasts. Each published return forecast is preserved by ticker, target week, and model version. The scorecard only includes forecasts saved before the final recorded trading session of the target week.
+3. Python, pandas, TensorFlow, and scikit-learn prepare data and train the models. XGBoost provides the boosted classifier. The Vercel functions run inference in JavaScript using the exported model parameters. RSI and news sentiment are displayed separately from the production model inputs.
+
+Prices may be delayed. Market data coverage depends on the ticker and provider plan.
+
+## Run and reproduce the experiments
+
+Use Python 3.12 in the repository folder.
 
 ```bash
 python3.12 -m venv .venv
@@ -21,67 +59,18 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Open `stock_market_forecast.ipynb` in VS Code or JupyterLab, choose the `.venv` Python interpreter as the kernel, and run all cells. The IBM example uses the public demo key and needs an internet connection. For another ticker, set `STOCK_SYMBOL` and `ALPHA_VANTAGE_API_KEY` in your environment before starting the notebook. API access depends on your plan.
-
-## Results
-
-The saved run used 1,413 completed weekly observations. The test period covered 280 weeks from July 30, 2021 through December 4, 2026.
-
-| Model | MAE (pp) | RMSE (pp) |
-| --- | ---: | ---: |
-| TensorFlow | 2.979 | 4.215 |
-| Ridge regression | 3.000 | 4.294 |
-| Zero change | 3.003 | 4.324 |
-| Trailing mean | 3.293 | 4.673 |
-
-TensorFlow beat the zero-change forecast by 0.024 percentage points of MAE in this run. The small difference warrants testing across other periods and stocks.
-
-## Original IBM notebook
-
-The executed notebook above is the initial one-stock experiment. Its charts remain on the dashboard as an historical comparison.
-
-## Current forecasting model
-
-Train with `ALPHA_VANTAGE_API_KEY` set in your environment and run `python train_model.py`. The script fetches weekly data for IBM, MSFT, AAPL, AMZN, JPM, XOM, JNJ, and SPY. It saves the TensorFlow weights and training scaler to `lib/panel-model.json`.
-
-The model uses chronological splits shared across all tickers. It fits with pre-2018 data, selects settings using 2018–2019, and sets the historical-error range using 2020 through July 2021. The later test contains 2,232 ticker-weeks. TensorFlow MAE was 2.679 percentage points, compared with 2.696 for zero change and 2.685 for ridge. The range covered 94.7% of recorded returns in that historical test. Accuracy for tickers outside the training evaluation remains unverified.
-
-## Experimental direction models
-
-Logistic regression, Random Forest, and XGBoost estimate the probability of a positive weekly return. They use the same date-based train, validation, and test windows across all classifiers. Model settings and feature variants are selected on validation AUC. For the saved run, that selected price and volume for all three classifiers. The training script also evaluates the RSI feature variants.
-
-The dashboard keeps the direction experiment separate from the MLP return forecast. Random Forest had the highest historical AUC at 0.529 across 2,232 held-out ticker-weeks. All three had lower accuracy than always predicting up. These results warrant caution when interpreting displayed probabilities.
-
-To reproduce the direction experiment after installing the requirements, provide a weekly JSON Lines file with the seven price and volume features, RSI fields, and next-week labels used by the script.
+- Open [the original IBM notebook](stock_market_forecast.ipynb) in VS Code or JupyterLab with the `.venv` kernel. The IBM example uses the public demo key. Its 280-week holdout remains on the dashboard as the original single-stock experiment.
+- Set `ALPHA_VANTAGE_API_KEY` in your environment and run `python train_model.py` to refit the multi-ticker MLP and export `lib/panel-model.json`.
+- Run the direction experiment with a prepared JSON Lines dataset containing weekly features, RSI fields, and next-week labels. The raw training dataset is supplied separately from the repository.
 
 ```bash
 python train_direction_models.py /path/to/weekly_prices_rsi.jsonl --export lib/direction-models.json
 ```
 
-## Dashboard
+## Deploy
 
-Search by company name or enter a provider ticker directly. MarketPulse calls Alpha Vantage and saves the latest reported close and completed weekly observations in Supabase Postgres. It then calculates the latest features and serves the TensorFlow model’s forecast for the next week after the most recent completed input week.
+1. Run [the SQL schema](sql/schema.sql) in a Supabase project.
+2. Import the repo into Vercel. Add `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `ALPHA_VANTAGE_API_KEY`, and `CRON_SECRET` to the production environment. Store secret values in Vercel.
+3. Deploy. [Vercel configuration](vercel.json) serves `dashboard/` and configures the daily refresh. The `api/` directory handles ticker search, market data, comparisons, news, and refreshes.
 
-Vercel runs the current model’s forward pass in JavaScript. Save companies to a watchlist stored in your browser. Compare adjusted returns with SPY over 4, 13, or 52 matched weeks and inspect relative performance, drawdown, and volatility. Returns use each listing's own currency.
-
-The dashboard shows 14-week Wilder RSI and flags the inclusive 63–70 watch band separately from readings above 70. News sentiment is available on demand when Alpha Vantage supplies ticker-level headlines. Apple can show a labelled provider demo sample if the account cannot access the news endpoint. These indicators are displayed alongside the forecast. The trained model still uses price and volume features.
-
-The scorecard groups completed published forecasts by model version and compares their MAE with zero change. Only forecasts saved before the final recorded trading session are scored.
-
-IBM and SPY refresh through a daily Vercel cron and on demand when the saved data is older than 12 hours. Other tickers refresh on demand. SQL preserves the originally issued forecast per symbol, target week, and model version. Once the target week has ended and the corresponding observation is available, the dashboard can display the realized return. Search results are saved for reuse. Daily request limits and a cooldown help protect the provider quota.
-
-Provider updates are periodic. Reported prices may be delayed, and access depends on the ticker and API plan. The model uses completed weeks only. The dashboard shows the date of the latest reported price, the forecast week, and the time the provider was checked.
-
-### Deploy the dashboard
-
-1. Run `sql/schema.sql` in a Supabase project.
-2. In Vercel, set `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `ALPHA_VANTAGE_API_KEY`, and `CRON_SECRET` for Production. Store keys as secrets. The IBM demo can use the public demo key when no Alpha Vantage key is set. Company search and other tickers require a project key.
-3. Deploy the repository to Vercel. The included configuration serves `dashboard/` and schedules the daily refresh. The routes in `api/` handle lookup, search, and scheduled refresh.
-
-Rerun the notebook from the project directory to regenerate the historical snapshot and model artifact. Use IBM to reproduce the public dashboard’s training run.
-
-## What the results mean
-
-MAE and RMSE are reported in percentage points. Lower is better. The test period moves as new weekly data becomes available, so reruns can produce different results. The experiment evaluates forecasting error for one stock and excludes trading costs. It does not test a trading strategy.
-
-[Alpha Vantage Weekly Adjusted Time Series API](https://www.alphavantage.co/documentation/#weeklyadj)
+[Alpha Vantage API documentation](https://www.alphavantage.co/documentation/)
