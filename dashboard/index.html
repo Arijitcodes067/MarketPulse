@@ -48,9 +48,18 @@
         <div class="market-values">
           <div><span>Latest reported close</span><strong id="market-close"></strong><small id="market-close-date"></small></div>
           <div><span>Weekly return forecast</span><strong id="market-forecast"></strong><small id="forecast-date"></small></div>
+          <div><span>14-week RSI</span><strong id="market-rsi"></strong><small id="market-rsi-status"></small></div>
           <div><span>Provider checked</span><strong id="market-updated"></strong><small>Saved to database</small></div>
         </div>
         <p id="market-model-note" class="market-note"></p>
+        <section class="market-research" aria-labelledby="news-title">
+          <div class="market-company-heading">
+            <h3 id="news-title">News sentiment</h3>
+            <button type="button" id="news-load" class="market-button">Check news</button>
+          </div>
+          <p id="news-status" role="status" class="market-note">See recent headlines and their sentiment for this ticker.</p>
+          <ul id="news-articles" class="news-articles" hidden></ul>
+        </section>
         <section class="market-research" aria-labelledby="benchmark-title">
           <div class="market-company-heading">
             <h3 id="benchmark-title">Compare with SPY</h3>

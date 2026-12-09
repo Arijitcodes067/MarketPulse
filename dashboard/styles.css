@@ -220,3 +220,8 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5p
 .market-research { border-top: 1px solid #394456; padding-top: 0.9rem; margin-block: 1rem; }
 #scorecard-table { overflow-x: auto; }
 #scorecard-table table { min-width: 22rem; }
+
+.rsi-watch { color: #ffd492; }
+.news-articles { padding-left: 1.1rem; }
+.news-articles li { margin-block: 0.6rem; }
+.news-articles small { display: block; margin-top: 0.2rem; }

@@ -47,6 +47,59 @@ lookup('watchlist-toggle').addEventListener('click', () => {
   showWatchlist();
 });
 
+function showRsi(rsi) {
+  const display = lookup('market-rsi');
+  display.textContent = rsi ? rsi.value.toFixed(2) : 'Unavailable';
+  display.classList.toggle('rsi-watch', Boolean(rsi?.in_watch_band || rsi?.above_70));
+  let status = 'Needs 15 consecutive completed closes.';
+  if (rsi) {
+    const band = rsi.above_70 ? 'Above 70 · overbought'
+      : rsi.in_watch_band ? (rsi.entered_watch_band ? 'Just entered' : 'In') + ' the 63–70 watch band'
+      : 'Below the 63–70 watch band';
+    status = band + ' · ' + dateLabel(rsi.as_of);
+  }
+  lookup('market-rsi-status').textContent = status;
+}
+
+lookup('news-load').addEventListener('click', async () => {
+  if (!selectedCompany) return;
+  const company = selectedCompany;
+  const button = lookup('news-load');
+  const status = lookup('news-status');
+  const list = lookup('news-articles');
+  button.disabled = true;
+  status.textContent = 'Checking news…';
+  list.hidden = true;
+  try {
+    const news = await getJson('/api/news', { symbol: company.symbol });
+    if (selectedCompany !== company) return;
+    list.replaceChildren();
+    for (const story of news.articles) {
+      const row = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = story.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = story.title || 'Read article';
+      const details = document.createElement('small');
+      details.textContent = [story.source, dateLabel(story.published_at), 'Sentiment ' + story.score.toFixed(2)]
+        .filter(Boolean).join(' · ');
+      row.append(link, details);
+      list.append(row);
+    }
+    list.hidden = !news.count;
+    status.textContent = news.count
+      ? (news.is_demo ? 'Provider demo sample. ' : '')
+        + 'Average ticker sentiment: ' + news.average.toFixed(2) + ' across ' + news.count
+        + ' headlines on a −1 to +1 scale.'
+      : 'No scored headlines were returned for this ticker.';
+  } catch (error) {
+    if (selectedCompany === company) status.textContent = error.message;
+  } finally {
+    if (selectedCompany === company) button.disabled = false;
+  }
+});
+
 function showComparison() {
   const item = selectedComparison.windows[lookup('benchmark-window').value];
   lookup('benchmark-values').hidden = !item;
@@ -145,6 +198,9 @@ async function showMarket(symbol, name, currency) {
   const request = ++latestRequest;
   selectedCompany = null;
   selectedComparison = null;
+  lookup('news-articles').hidden = true;
+  lookup('news-load').disabled = false;
+  lookup('news-status').textContent = 'See recent headlines and their sentiment for this ticker.';
   lookup('benchmark-results').hidden = true;
   lookup('benchmark-load').disabled = false;
   lookup('benchmark-status').textContent = 'Compare cumulative returns over matching completed trading weeks.';
@@ -180,6 +236,7 @@ async function showMarket(symbol, name, currency) {
       : 'Model accuracy for ' + symbol + ' has not been established. ';
     lookup('market-model-note').textContent = range + holdout + 'The range covered ' + coverage
       + ' of returns in the combined historical test.';
+    showRsi(data.rsi);
     showScorecard(data.scorecard);
     lookup('panel-backtest').textContent = 'Current MLP historical test: '
       + model.metrics.selected_model.mae.toFixed(3) + ' pp MAE vs '

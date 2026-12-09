@@ -52,6 +52,8 @@ Search by company name or enter a provider ticker directly. MarketPulse calls Al
 
 Vercel runs the current model’s forward pass in JavaScript. Save companies to a watchlist stored in your browser. Compare adjusted returns with SPY over 4, 13, or 52 matched weeks and inspect relative performance, drawdown, and volatility. Returns use each listing's own currency.
 
+The dashboard shows 14-week Wilder RSI and flags the inclusive 63–70 watch band separately from readings above 70. News sentiment is available on demand when Alpha Vantage supplies ticker-level headlines. Apple can show a labelled provider demo sample if the account cannot access the news endpoint. These indicators are displayed alongside the forecast. The trained model still uses price and volume features.
+
 The scorecard groups completed published forecasts by model version and compares their MAE with zero change. Only forecasts saved before the final recorded trading session are scored.
 
 IBM and SPY refresh through a daily Vercel cron and on demand when the saved data is older than 12 hours. Other tickers refresh on demand. SQL preserves the originally issued forecast per symbol, target week, and model version. Once the target week has ended and the corresponding observation is available, the dashboard can display the realized return. Search results are saved for reuse. Daily request limits and a cooldown help protect the provider quota.
