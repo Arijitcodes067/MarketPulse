@@ -89,7 +89,7 @@ lookup('news-load').addEventListener('click', async () => {
     }
     list.hidden = !news.count;
     status.textContent = news.count
-      ? (news.is_demo ? 'Provider demo sample. ' : '')
+      ? (news.is_demo ? 'Provider demo sample. ' : news.is_cached ? 'Saved headlines. ' : '')
         + 'Average ticker sentiment: ' + news.average.toFixed(2) + ' across ' + news.count
         + ' headlines on a −1 to +1 scale.'
       : 'No scored headlines were returned for this ticker.';
