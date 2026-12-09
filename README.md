@@ -36,13 +36,25 @@ The saved run used 1,413 completed weekly observations. The test period covered 
 
 TensorFlow beat the zero-change forecast by 0.024 percentage points of MAE in this run. The small difference warrants testing across other periods and stocks.
 
+## Original IBM notebook
+
+The executed notebook above is the initial one-stock experiment. Its charts remain on the dashboard as an historical comparison.
+
+## Current forecasting model
+
+Train with `ALPHA_VANTAGE_API_KEY` set in your environment and run `python train_model.py`. The script fetches weekly data for IBM, MSFT, AAPL, AMZN, JPM, XOM, JNJ, and SPY. It saves the TensorFlow weights and training scaler to `lib/panel-model.json`.
+
+The model uses chronological splits shared across all tickers. It fits with pre-2018 data, selects settings using 2018–2019, and sets the historical-error range using 2020 through July 2021. The later test contains 2,232 ticker-weeks. TensorFlow MAE was 2.679 percentage points, compared with 2.696 for zero change and 2.685 for ridge. The range covered 94.7% of recorded returns in that historical test. Accuracy for tickers outside the training evaluation remains unverified.
+
 ## Dashboard
 
 Search by company name or enter a provider ticker directly. MarketPulse calls Alpha Vantage and saves the latest reported close and completed weekly observations in Supabase Postgres. It then calculates the latest features and serves the TensorFlow model’s forecast for the next week after the most recent completed input week.
 
-The notebook exports the model weights and training scaler to `lib/model.json`. Vercel runs their forward pass in JavaScript, while the original IBM holdout results remain a separate section. For other companies, the dashboard applies the IBM-trained model and labels the result as unvalidated for that ticker.
+Vercel runs the current model’s forward pass in JavaScript. Save companies to a watchlist stored in your browser. Compare adjusted returns with SPY over 4, 13, or 52 matched weeks and inspect relative performance, drawdown, and volatility. Returns use each listing's own currency.
 
-IBM refreshes through a daily Vercel cron and on demand when the saved data is older than 12 hours. Other tickers refresh on demand. SQL preserves the originally issued forecast per symbol, target week, and model version. Once the target week has ended and the corresponding observation is available, the dashboard can display the realized return. Search results are saved for reuse. Daily request limits and a cooldown help protect the provider quota.
+The scorecard groups completed published forecasts by model version and compares their MAE with zero change. Only forecasts saved before the final recorded trading session are scored.
+
+IBM and SPY refresh through a daily Vercel cron and on demand when the saved data is older than 12 hours. Other tickers refresh on demand. SQL preserves the originally issued forecast per symbol, target week, and model version. Once the target week has ended and the corresponding observation is available, the dashboard can display the realized return. Search results are saved for reuse. Daily request limits and a cooldown help protect the provider quota.
 
 Provider updates are periodic. Reported prices may be delayed, and access depends on the ticker and API plan. The model uses completed weeks only. The dashboard shows the date of the latest reported price, the forecast week, and the time the provider was checked.
 

@@ -198,3 +198,29 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5p
 .market-note { font-size: 0.88rem; line-height: 1.5; }
 .live-market details { margin-block: 0.8rem; }
 .evaluation-heading { margin: 0 0 1rem; }
+
+.watchlist { margin-block: 1rem; }
+.watchlist ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.market-company-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; }
+.market-company-heading h3 { margin: 0; }
+.market-company-heading + .market-values { margin-top: 0.75rem; }
+.market-button, #benchmark-window {
+  border: 1px solid #526177;
+  border-radius: 0.5rem;
+  color: #f6f8fb;
+  background: #1d2734;
+  font: inherit;
+  padding: 0.45rem 0.65rem;
+}
+.market-button { cursor: pointer; }
+.market-button:disabled { opacity: 0.65; cursor: wait; }
+.market-research { border-top: 1px solid #394456; padding-top: 0.9rem; margin-block: 1rem; }
+#scorecard-table { overflow-x: auto; }
+#scorecard-table table { min-width: 22rem; }

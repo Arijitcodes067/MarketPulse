@@ -4,6 +4,109 @@ const searchResults = lookup('company-matches');
 const marketStatus = lookup('market-status');
 const marketResults = lookup('market-results');
 let latestRequest = 0;
+let selectedCompany = null;
+let selectedComparison = null;
+let watched = [];
+try {
+  const saved = JSON.parse(localStorage.getItem('marketpulse-watchlist') || '[]');
+  if (Array.isArray(saved)) watched = saved.filter((item) => typeof item?.symbol === 'string').slice(0, 20);
+} catch {
+  watched = [];
+}
+
+function showWatchlist() {
+  const list = lookup('watchlist-items');
+  list.replaceChildren();
+  lookup('watchlist-empty').hidden = watched.length > 0;
+  for (const company of watched) {
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'market-button';
+    button.textContent = company.symbol;
+    button.addEventListener('click', () => showMarket(company.symbol, company.name, company.currency));
+    row.append(button);
+    list.append(row);
+  }
+  if (!selectedCompany) return;
+  const isSaved = watched.some((company) => company.symbol === selectedCompany.symbol);
+  const toggle = lookup('watchlist-toggle');
+  toggle.textContent = isSaved ? 'Remove from watchlist' : 'Save to watchlist';
+  toggle.disabled = !isSaved && watched.length >= 20;
+}
+
+lookup('watchlist-toggle').addEventListener('click', () => {
+  const index = watched.findIndex((company) => company.symbol === selectedCompany.symbol);
+  if (index >= 0) watched.splice(index, 1);
+  else if (watched.length < 20) watched.push(selectedCompany);
+  try {
+    localStorage.setItem('marketpulse-watchlist', JSON.stringify(watched));
+  } catch {
+    marketStatus.textContent = 'The watchlist is available until you close this page.';
+  }
+  showWatchlist();
+});
+
+function showComparison() {
+  const item = selectedComparison.windows[lookup('benchmark-window').value];
+  lookup('benchmark-values').hidden = !item;
+  if (!item) {
+    lookup('benchmark-period').textContent = 'This period needs more matching weekly observations.';
+    return;
+  }
+  const start = item.points[0];
+  const end = item.points.at(-1);
+  lookup('benchmark-period').textContent = dateLabel(start.week) + ' to ' + dateLabel(end.week) + ' (weeks beginning)';
+  lookup('benchmark-stock').textContent = percent(end.stock);
+  lookup('benchmark-spy').textContent = percent(end.benchmark);
+  lookup('benchmark-relative').textContent = signedPoints(end.stock - end.benchmark);
+  lookup('benchmark-drawdown').textContent = percent(item.drawdown);
+  lookup('benchmark-volatility').textContent = item.volatility.toFixed(2) + '%';
+}
+
+lookup('benchmark-window').addEventListener('change', showComparison);
+lookup('benchmark-load').addEventListener('click', async () => {
+  if (!selectedCompany) return;
+  const company = selectedCompany;
+  const button = lookup('benchmark-load');
+  button.disabled = true;
+  lookup('benchmark-status').textContent = 'Loading the benchmark…';
+  try {
+    const data = await getJson('/api/compare', { symbol: company.symbol });
+    if (selectedCompany !== company) return;
+    selectedComparison = data;
+    lookup('benchmark-results').hidden = false;
+    lookup('benchmark-status').textContent = '';
+    showComparison();
+  } catch (error) {
+    if (selectedCompany === company) lookup('benchmark-status').textContent = error.message;
+  } finally {
+    if (selectedCompany === company) button.disabled = false;
+  }
+});
+
+function signedPoints(value) {
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
+  }).format(value) + ' pp';
+}
+
+function showScorecard(rows) {
+  const body = lookup('scorecard-rows');
+  body.replaceChildren();
+  for (const result of rows) {
+    const row = body.insertRow();
+    for (const value of [
+      result.version.slice(0, 8), result.count,
+      result.mae.toFixed(2) + ' pp', result.baseline_mae.toFixed(2) + ' pp',
+    ]) row.insertCell().textContent = value;
+  }
+  lookup('scorecard-table').hidden = rows.length === 0;
+  lookup('scorecard-status').textContent = rows.length
+    ? 'Only forecasts issued before the final recorded session of the target week are scored.'
+    : 'No published forecasts have resolved for this ticker yet. Historical model testing is shown separately.';
+}
+
 
 function dateLabel(date) {
   return new Intl.DateTimeFormat('en-US', {
@@ -40,13 +143,20 @@ function showHistory(history) {
 
 async function showMarket(symbol, name, currency) {
   const request = ++latestRequest;
+  selectedCompany = null;
+  selectedComparison = null;
+  lookup('benchmark-results').hidden = true;
+  lookup('benchmark-load').disabled = false;
+  lookup('benchmark-status').textContent = 'Compare cumulative returns over matching completed trading weeks.';
   searchResults.hidden = true;
   marketResults.hidden = true;
   marketStatus.textContent = 'Loading market data for ' + symbol + '…';
   try {
     const data = await getJson('/api/market', { symbol });
     if (request !== latestRequest) return;
-    const { forecast } = data;
+    const { forecast, model } = data;
+    selectedCompany = { symbol, name, currency };
+    showWatchlist();
     lookup('market-company').textContent = name ? name + ' (' + symbol + ')' : symbol;
     const priceFormat = currency ? { style: 'currency', currency } : { maximumFractionDigits: 2 };
     lookup('market-close').textContent = new Intl.NumberFormat('en-US', priceFormat).format(data.reported_close);
@@ -58,9 +168,23 @@ async function showMarket(symbol, name, currency) {
     lookup('market-updated').textContent = new Intl.DateTimeFormat('en-US', {
       dateStyle: 'medium', timeStyle: 'short',
     }).format(new Date(data.fetched_at));
-    lookup('market-model-note').textContent = data.training_symbol === symbol
-      ? 'IBM holdout average error: ' + data.holdout_mae.toFixed(2) + ' percentage points.'
-      : 'This model was trained on IBM. Its accuracy for ' + symbol + ' has not been established.';
+    const coverage = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 })
+      .format(model.range_test_coverage);
+    const range = forecast
+      ? 'Historical-error range: ' + percent(forecast.return_pct - model.range_half_width)
+        + ' to ' + percent(forecast.return_pct + model.range_half_width) + '. '
+      : '';
+    const holdout = model.holdout
+      ? symbol + ' holdout: ' + model.holdout.model.mae.toFixed(2) + ' pp MAE over '
+        + model.holdout.count + ' weeks. '
+      : 'Model accuracy for ' + symbol + ' has not been established. ';
+    lookup('market-model-note').textContent = range + holdout + 'The range covered ' + coverage
+      + ' of returns in the combined historical test.';
+    showScorecard(data.scorecard);
+    lookup('panel-backtest').textContent = 'Current model historical test: '
+      + model.metrics.selected_model.mae.toFixed(3) + ' pp MAE vs '
+      + model.metrics.zero_change.mae.toFixed(3) + ' pp for zero change across '
+      + model.test_count.toLocaleString('en-US') + ' ticker-weeks.';
     showHistory(data.history);
     marketResults.hidden = false;
     marketStatus.textContent = data.notice ? 'Showing saved data. ' + data.notice : '';
@@ -100,4 +224,5 @@ marketForm.addEventListener('submit', async (event) => {
   }
 });
 
+showWatchlist();
 showMarket('IBM', 'IBM', 'USD');

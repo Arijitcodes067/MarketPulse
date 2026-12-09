@@ -5,12 +5,11 @@ export default async function handler(request, response) {
   if (!process.env.CRON_SECRET || request.headers.authorization !== 'Bearer ' + process.env.CRON_SECRET) {
     return response.status(401).end();
   }
-  try {
-    const market = await getMarket('IBM');
-    return response.status(market.notice ? 503 : 200).json({
-      fetched_at: market.fetched_at, notice: market.notice,
-    });
-  } catch (error) {
-    return sendError(response, error);
-  }
+  const markets = await Promise.allSettled(['IBM', 'SPY'].map(getMarket));
+  const failure = markets.find((result) => result.status === 'rejected');
+  if (failure) return sendError(response, failure.reason);
+  const status = markets.map(({ value }) => ({
+    symbol: value.symbol, fetched_at: value.fetched_at, notice: value.notice,
+  }));
+  return response.status(status.some((market) => market.notice) ? 503 : 200).json(status);
 }

@@ -33,16 +33,59 @@
           <button type="submit" value="ticker">Open ticker</button>
         </div>
       </form>
+      <div class="watchlist">
+        <h3>Watchlist</h3>
+        <p id="watchlist-empty" class="market-note">Save a company to find it here next time.</p>
+        <ul id="watchlist-items" aria-label="Saved tickers"></ul>
+      </div>
       <ul id="company-matches" class="company-matches" hidden aria-label="Matching companies"></ul>
       <p id="market-status" role="status">Loading IBM market data…</p>
       <div id="market-results" hidden>
-        <h3 id="market-company"></h3>
+        <div class="market-company-heading">
+          <h3 id="market-company"></h3>
+          <button type="button" id="watchlist-toggle" class="market-button">Save to watchlist</button>
+        </div>
         <div class="market-values">
           <div><span>Latest reported close</span><strong id="market-close"></strong><small id="market-close-date"></small></div>
           <div><span>Weekly return forecast</span><strong id="market-forecast"></strong><small id="forecast-date"></small></div>
           <div><span>Provider checked</span><strong id="market-updated"></strong><small>Saved to database</small></div>
         </div>
         <p id="market-model-note" class="market-note"></p>
+        <section class="market-research" aria-labelledby="benchmark-title">
+          <div class="market-company-heading">
+            <h3 id="benchmark-title">Compare with SPY</h3>
+            <button type="button" id="benchmark-load" class="market-button">Load comparison</button>
+          </div>
+          <p id="benchmark-status" role="status" class="market-note">Compare cumulative returns over matching completed trading weeks.</p>
+          <div id="benchmark-results" hidden>
+            <label for="benchmark-window">Comparison period</label>
+            <select id="benchmark-window">
+              <option value="4">4 weeks</option>
+              <option value="13" selected>13 weeks</option>
+              <option value="52">52 weeks</option>
+            </select>
+            <p id="benchmark-period" class="market-note"></p>
+            <div class="market-values" id="benchmark-values">
+              <div><span>Stock return</span><strong id="benchmark-stock"></strong></div>
+              <div><span>SPY return</span><strong id="benchmark-spy"></strong></div>
+              <div><span>Relative return</span><strong id="benchmark-relative"></strong></div>
+              <div><span>Max drawdown</span><strong id="benchmark-drawdown"></strong></div>
+              <div><span>Annualized volatility</span><strong id="benchmark-volatility"></strong></div>
+            </div>
+            <p class="market-note">Returns use adjusted closes in each listing’s currency. Relative return is the difference in percentage points.</p>
+          </div>
+        </section>
+        <section class="market-research" aria-labelledby="scorecard-title">
+          <h3 id="scorecard-title">Published forecast scorecard</h3>
+          <p id="scorecard-status" class="market-note"></p>
+          <p id="panel-backtest" class="market-note"></p>
+          <div id="scorecard-table" hidden>
+            <table>
+              <thead><tr><th scope="col">Model</th><th scope="col">Scored</th><th scope="col">Model MAE</th><th scope="col">Zero-change MAE</th></tr></thead>
+              <tbody id="scorecard-rows"></tbody>
+            </table>
+          </div>
+        </section>
         <details id="market-history" hidden>
           <summary>Previous forecasts</summary>
           <table>
@@ -54,7 +97,7 @@
       <p class="market-note">Prices are the latest available from the provider and may be delayed. Forecasts use completed weeks.</p>
     </section>
 
-    <h2 class="evaluation-heading"><span id="ticker">IBM</span> historical evaluation</h2>
+    <h2 class="evaluation-heading">Original <span id="ticker">IBM</span> historical evaluation</h2>
     <p id="status" role="status" class="notice">Loading evaluation results…</p>
     <div id="results" hidden>
       <section class="metrics" aria-label="Evaluation at a glance">
