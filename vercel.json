@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "outputDirectory": "dashboard"
+  "outputDirectory": "dashboard",
+  "crons": [
+    {
+      "path": "/api/refresh",
+      "schedule": "30 22 * * *"
+    }
+  ]
 }

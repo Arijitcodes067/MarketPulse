@@ -171,3 +171,30 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5p
   .intro h1 { font-size: 33px; }
   .metric .metric-value { font-size: 27px; }
 }
+
+.live-market { margin-block: 0 2rem; }
+.live-market h2, .live-market h3 { margin: 0 0 0.7rem; }
+.market-form label { display: block; font-size: 0.875rem; margin-bottom: 0.45rem; }
+.market-controls { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.market-controls input, .market-controls button, .company-matches button {
+  border: 1px solid #526177;
+  border-radius: 0.5rem;
+  color: #f6f8fb;
+  background: #1d2734;
+  font: inherit;
+  padding: 0.6rem 0.75rem;
+}
+.market-controls input { flex: 1 1 14rem; min-width: 0; }
+.market-controls button, .company-matches button { cursor: pointer; }
+.market-controls button[value="search"] { background: #d2dffc; color: #13223b; }
+.market-controls button:disabled { opacity: 0.65; cursor: wait; }
+.company-matches { list-style: none; padding: 0; display: grid; gap: 0.35rem; }
+.company-matches[hidden] { display: none; }
+.company-matches button { text-align: left; width: 100%; }
+.market-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem; }
+.market-values div { padding: 0.8rem; border: 1px solid #394456; border-radius: 0.55rem; }
+.market-values span, .market-values small { display: block; font-size: 0.82rem; }
+.market-values strong { display: block; font-size: 1.25rem; margin-block: 0.25rem; }
+.market-note { font-size: 0.88rem; line-height: 1.5; }
+.live-market details { margin-block: 0.8rem; }
+.evaluation-heading { margin: 0 0 1rem; }

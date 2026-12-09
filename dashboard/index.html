@@ -8,6 +8,7 @@
   <title>MarketPulse | IBM Weekly Return Forecast</title>
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" defer></script>
+  <script src="./market.js" defer></script>
 </head>
 <body>
   <main class="dashboard">
@@ -18,10 +19,42 @@
 
     <section class="intro" aria-labelledby="page-title">
       <p class="market-meta"><strong id="ticker">IBM</strong> <span aria-hidden="true">/</span> Weekly adjusted returns</p>
-      <h1 id="page-title">Weekly Return Forecast</h1>
-      <p class="intro-description">How close did a TensorFlow model get to IBM’s actual weekly returns? Compare its predictions with simpler models on data it never trained on.</p>
+      <h1 id="page-title">Stock Market Forecasts</h1>
+      <p class="intro-description">Search for a company to see its latest reported close and weekly return forecast.</p>
     </section>
 
+    <section class="panel live-market" aria-labelledby="market-heading">
+      <h2 id="market-heading">Company lookup</h2>
+      <form id="market-form" class="market-form">
+        <label for="company-query">Company name or ticker</label>
+        <div class="market-controls">
+          <input type="search" id="company-query" maxlength="64" placeholder="e.g. Microsoft or MSFT" autocomplete="off" required>
+          <button type="submit" value="search">Search</button>
+          <button type="submit" value="ticker">Open ticker</button>
+        </div>
+      </form>
+      <ul id="company-matches" class="company-matches" hidden aria-label="Matching companies"></ul>
+      <p id="market-status" role="status">Loading IBM market data…</p>
+      <div id="market-results" hidden>
+        <h3 id="market-company"></h3>
+        <div class="market-values">
+          <div><span>Latest reported close</span><strong id="market-close"></strong><small id="market-close-date"></small></div>
+          <div><span>Weekly return forecast</span><strong id="market-forecast"></strong><small id="forecast-date"></small></div>
+          <div><span>Provider checked</span><strong id="market-updated"></strong><small>Saved to database</small></div>
+        </div>
+        <p id="market-model-note" class="market-note"></p>
+        <details id="market-history" hidden>
+          <summary>Previous forecasts</summary>
+          <table>
+            <thead><tr><th scope="col">Week of</th><th scope="col">Forecast</th><th scope="col">Actual</th></tr></thead>
+            <tbody id="market-history-rows"></tbody>
+          </table>
+        </details>
+      </div>
+      <p class="market-note">Prices are the latest available from the provider and may be delayed. Forecasts use completed weeks.</p>
+    </section>
+
+    <h2 class="evaluation-heading">IBM historical evaluation</h2>
     <p id="status" role="status" class="notice">Loading evaluation results…</p>
     <div id="results" hidden>
       <section class="metrics" aria-label="Evaluation at a glance">

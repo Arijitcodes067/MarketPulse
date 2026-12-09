@@ -38,7 +38,21 @@ TensorFlow beat the zero-change forecast by 0.024 percentage points of MAE in th
 
 ## Dashboard
 
-The Vercel dashboard presents the notebook's saved holdout results and lets readers compare models and date ranges. To update the dashboard data, run the notebook from the project directory so its final cell writes `dashboard/data.json`. To preview the dashboard locally, run `python -m http.server 8000 --directory dashboard` and open `http://localhost:8000`.
+Search by company name or enter a provider ticker directly. MarketPulse calls Alpha Vantage and saves the latest reported close and completed weekly observations in Supabase Postgres. It then calculates the latest features and serves the TensorFlow model’s forecast for the next week after the most recent completed input week.
+
+The notebook exports the model weights and training scaler to `lib/model.json`. Vercel runs their forward pass in JavaScript, while the original IBM holdout results remain a separate section. For other companies, the dashboard applies the IBM-trained model and labels the result as unvalidated for that ticker.
+
+IBM refreshes through a daily Vercel cron and on demand when the saved data is older than 12 hours. Other tickers refresh on demand. SQL preserves the originally issued forecast per symbol, target week, and model version. Once the target week has ended and the corresponding observation is available, the dashboard can display the realized return. Search results are saved for reuse. Daily request limits and a cooldown help protect the provider quota.
+
+Provider updates are periodic. Reported prices may be delayed, and access depends on the ticker and API plan. The model uses completed weeks only. The dashboard shows the date of the latest reported price, the forecast week, and the time the provider was checked.
+
+### Deploy the dashboard
+
+1. Run `sql/schema.sql` in a Supabase project.
+2. In Vercel, set `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `ALPHA_VANTAGE_API_KEY`, and `CRON_SECRET` for Production. Store keys as secrets. The IBM demo can use the public demo key when no Alpha Vantage key is set. Company search and other tickers require a project key.
+3. Deploy the repository to Vercel. The included configuration serves `dashboard/` and schedules the daily refresh. The routes in `api/` handle lookup, search, and scheduled refresh.
+
+Rerun the notebook from the project directory to regenerate the historical snapshot and model artifact. Use IBM to reproduce the public dashboard’s training run.
 
 ## What the results mean
 
